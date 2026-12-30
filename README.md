@@ -1,59 +1,39 @@
-<!-- PROJECT LOGO -->
-<br />
-<div align="center">
-  <a href="https://github.com/joszamama/xatkit-spl-parser"></a>
-  <h3 align="center">Minimum Weighted Dominating Set Problem</h3>
-  <p align="center">
-    An iterated greedy algorithm for finding the minimum dominating set in weighted graphs 
-    <br />
-    <br />
-    <a href="https://github.com/joszamama/weighted-dominating-set/issues">Report Bug</a>
-    ·
-    <a href="https://github.com/joszamama/weighted-dominating-set/issues">Request Feature</a>
-  </p>
-</div>
+# Weighted dominating sets
 
-<!-- ABOUT THE PROJECT -->
-## About The Project
+This project searches for a small set of vertices in a weighted graph. For every vertex outside the set, the weights of its edges to selected vertices must add up to at least a threshold *k*.
 
-A dominating set in a weighted graph is a set of vertices such that every vertex outside the set is adjacent to a vertex in the set, and the sum of edge weights incident to the set for every vertex is at least K. The domination number is the minimum cardinality of a dominating set in the graph. The problem of finding the minimum weighted dominating set is a combinatorial optimization problem that has been proved to be N P-hard. Given the difficulty of this problem, an Iterated Greedy algorithm is proposed for its solution and it is compared to the solution given by an exact algorithm and by the state-of-art algorithms. Computational results show that the proposal is able to find optimal or near-optimal solutions within a short computational time.
+The [iterated greedy algorithm](src/main/java/com/upo/wmdsp/components/IG.java) builds an initial solution, removes some vertices and repairs the result. It keeps a new solution when it uses fewer vertices. The same implementation runs locally and through a Spring Boot API.
 
-<p align="right">(<a href="#readme.md-top">back to top</a>)</p>
+## Run a small example
 
-### Built With
+Use a JDK with JShell and Maven. The project targets Java 17. This example runs the solver directly on the [included Zachary graph](src/main/resources/graphs/literature/w_zachary.txt).
 
-* [Java](https://www.java.com/es/)
-* [Maven](https://maven.apache.org/)
+```sh
+git clone https://github.com/joszamama/wmdsp-api.git
+cd wmdsp-api
+mvn -q compile
+jshell --class-path target/classes <<'JAVA'
+import com.upo.wmdsp.components.IG;
+import com.upo.wmdsp.components.methods.*;
+var solver = new IG("literature/w_zachary.txt", 1.0, 10, 0.2,
+    InsertionMethod.RANDOM_BASED_INSERTION,
+    DestructionMethod.RANDOM_BASED_DESTRUCTION,
+    ReconstructionMethod.COMPLETE_BASED_RECONSTRUCTION);
+System.out.println(solver.runGreedy());
+/exit
+JAVA
+```
 
-<p align="right">(<a href="#readme.md-top">back to top</a>)</p>
+The two returned values are the size of the best set found and the elapsed time in whole seconds. The search is randomized, so results can vary. Here *k* is 1.0, the search stops after 10 consecutive iterations without improvement and the removal fraction is 0.2.
 
+## Explore the implementation
 
+- [Search strategies](src/main/java/com/upo/wmdsp/components/methods) define the available choices for insertion, destruction and reconstruction.
+- [Weighted graphs](src/main/resources/graphs/literature) provide more instances for experiments.
+- [Gurobi notebook](gurobi/WMDSP.ipynb) contains the optimization model.
 
-<!-- GETTING STARTED -->
-## Getting Started
+## Local API
 
-### Prerequisites
+From the repository root, run `mvn spring-boot:run -Dspring-boot.run.arguments=--server.address=127.0.0.1`. The [controller](src/main/java/com/upo/wmdsp/controllers/IGController.java) accepts a multipart POST to `/api/v1/wmdsp/greedy/compute` with a graph file, the threshold, search limits and strategy names.
 
-To run and test this project locally, you must have Maven, Java 19 and Git installed.
-
-### Installation
-
-1. Clone the repo:
-   ```sh
-   git clone https://github.com/joszamama/dominating-set.git
-   ```
-2. Install the Maven dependencies:
-   ```sh
-   cd dominating-set
-   mvn clean compile
-   ```
-
-<p align="right">(<a href="#readme.md-top">back to top</a>)</p>
-
-
-<!-- LICENSE -->
-## License
-
-Distributed under the EPL-2.0 license. See `LICENSE.md` for more information.
-
-<p align="right">(<a href="#readme.md-top">back to top</a>)</p>
+[License](LICENSE) · [Issues](https://github.com/joszamama/wmdsp-api/issues)
